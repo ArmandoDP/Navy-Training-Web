@@ -1,0 +1,18 @@
+---
+// Home · "Section 05": foto de fondo y una caja arena con el título y el botón a Sucursales
+import { idioma, textos, ruta } from '../../i18n'
+const lang = idioma(Astro.currentLocale)
+const t = textos(lang).home.clubs
+---
+<section class="relative overflow-hidden px-gutter py-16 md:py-[108px]">
+  <div data-parallax="0.18" style="--escala:1.25" class="absolute inset-0">
+    <img src="/img/clubs.webp" alt="" loading="lazy" class="h-full w-full object-cover" />
+  </div>
+  <div data-aparece class="relative mx-auto flex max-w-[1280px] flex-col items-end gap-12 bg-arena p-6 md:gap-[81px]">
+    <img src="/img/clubs.webp" alt={t.foto} loading="lazy" width="143" height="182" class="h-[182px] w-[143px] object-cover" />
+    <div class="flex w-full flex-col items-start gap-6">
+      <h2 data-palabras data-retraso="300" class="w-full border-b border-navy pb-6 text-h2 text-navy">{t.titulo}</h2>
+      <a href={ruta('sucursales', lang)} class="btn btn-oscuro">{t.boton}</a>
+    </div>
+  </div>
+</section>

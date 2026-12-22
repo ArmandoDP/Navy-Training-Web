@@ -1,0 +1,8 @@
+---
+// src/pages/en/app.astro — App in English
+import Base from '../../layouts/Base.astro'
+import PaginaApp from '../../components/PaginaApp.astro'
+import { textos } from '../../i18n'
+const t = textos('en').app.meta
+---
+<Base pagina="app" titulo={t.titulo} descripcion={t.descripcion}><PaginaApp /></Base>

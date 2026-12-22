@@ -5,6 +5,13 @@ dist/
 
 # dependencies
 node_modules/
+dist/
+.astro/
+.vercel/
+.env
+.env.*
+!.env.example
+.DS_Store
 
 # logs
 npm-debug.log*
@@ -22,3 +29,5 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+.vercel

@@ -1,0 +1,27 @@
+---
+// Home · "Section 02": logo grande, texto y título a la izquierda; foto a la derecha
+import { idioma, textos } from '../../i18n'
+const t = textos(idioma(Astro.currentLocale)).home.hero
+---
+<section class="border-b border-navy pt-16 md:pt-0">
+  <div class="grid md:grid-cols-2">
+    <!-- Texto: pegado al centro de la página, con el mismo margen que el contenedor de 1280 -->
+    <div class="flex justify-end px-gutter md:px-0">
+      <div data-hero-inicio class="flex w-full max-w-[640px] flex-col gap-12 pb-16 pt-16 md:gap-[81px] md:pb-[108px] md:pl-gutter md:pr-[54px] md:pt-[162px]">
+        <img data-hero-logo data-aparece data-retraso="100" src="/img/logo-hero.webp" alt="Navy Training" width="542" height="301" class="h-auto w-full max-w-[542px]" />
+        <div class="flex flex-col gap-6">
+          <p data-aparece data-retraso="450" class="text-m">{t.intro}</p>
+          <h1 data-palabras data-retraso="600" class="text-h1">{t.titulo}</h1>
+        </div>
+      </div>
+    </div>
+    <!-- Foto -->
+    <div class="relative order-first min-h-[360px] md:order-none md:min-h-0">
+      <div data-revela class="absolute inset-0 overflow-hidden">
+        <div data-parallax="0.12" class="absolute inset-0">
+          <img src="/img/hero.webp" alt={t.foto} class="h-full w-full object-cover" fetchpriority="high" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

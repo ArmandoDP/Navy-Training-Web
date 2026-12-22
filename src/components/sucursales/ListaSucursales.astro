@@ -1,0 +1,31 @@
+---
+// Sucursales · "Slider 2": las ubicaciones en una cuadrícula con líneas (3 por renglón en escritorio).
+// "Agendar visita" abre Reservar con esa sucursal ya elegida.
+import { idioma, textos } from '../../i18n'
+import { UBICACIONES, tiposDe, linkLlegar } from '../../lib/ubicaciones'
+import { linkTel } from '../../lib/contacto'
+import { ruta } from '../../i18n'
+const lang = idioma(Astro.currentLocale)
+const t = textos(idioma(Astro.currentLocale)).sucursales.lista
+---
+<section id="lista-sucursales" class="scroll-mt-16 px-gutter py-16 md:min-h-[750px] md:py-[108px]">
+  <div class="mx-auto grid max-w-[1280px] border-l border-t border-navy bg-[#d8d5ca] sm:grid-cols-2 lg:grid-cols-3">
+    {UBICACIONES.map((u, i) => (
+      <article data-aparece data-retraso={String(100 + (i % 3) * 120)} class="flex flex-col gap-6 border-b border-r border-navy p-6 text-navy">
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 class="text-h3">{u.nombre}</h2>
+          <span class="text-[12px] uppercase tracking-wide opacity-70">{tiposDe(u)}</span>
+        </div>
+        <div class="aspect-[3/2] overflow-hidden">
+          <img src={u.foto} alt={`${t.foto} ${u.nombre}`} loading="lazy" class="h-full w-full object-cover transition duration-700 hover:scale-105" />
+        </div>
+        <address class="text-m not-italic">{u.direccion.map(l => <span class="block">{l}</span>)}</address>
+        <a href={linkTel(u.telefono)} class="text-m w-fit hover:underline">{u.telefono}</a>
+        <div class="mt-auto flex flex-wrap gap-3">
+          <a href={`${ruta('reservar', lang)}?sucursal=${encodeURIComponent(u.clubs[0])}`} class="btn btn-oscuro">{t.agendar}</a>
+          <a href={linkLlegar(u)} target="_blank" rel="noopener" class="btn btn-borde-oscuro">{t.llegar}</a>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

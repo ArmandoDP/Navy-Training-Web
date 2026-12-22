@@ -1,0 +1,27 @@
+---
+// Home · "Section 6": la app (fondo oscuro, dos botones de descarga, foto)
+import { idioma, textos } from '../../i18n'
+import { CONTACTO } from '../../lib/contacto'
+const t = textos(idioma(Astro.currentLocale)).home.app
+---
+<section class="border-b border-navy bg-navy text-arena">
+  <div class="grid md:grid-cols-2">
+    <div class="flex justify-end px-gutter md:px-0">
+      <div class="flex min-h-[500px] w-full max-w-[640px] flex-col justify-center gap-6 py-16 md:min-h-[650px] md:py-[108px] md:pl-gutter md:pr-gutter">
+        <h2 data-palabras class="text-h2">{t.titulo}</h2>
+        <p data-aparece data-retraso="250" class="text-m">{t.texto}</p>
+        <div data-aparece data-retraso="400" class="flex flex-wrap gap-[18px]">
+          <a href={CONTACTO.appStore} target="_blank" rel="noopener" class="btn btn-claro">{t.appStore}</a>
+          <a href={CONTACTO.googlePlay} target="_blank" rel="noopener" class="btn btn-borde-claro">{t.googlePlay}</a>
+        </div>
+      </div>
+    </div>
+    <div class="relative order-first min-h-[360px] p-gutter md:order-none md:min-h-0 md:p-9">
+      <div data-revela class="relative h-full min-h-[320px] w-full overflow-hidden">
+        <div data-parallax="0.08" class="absolute inset-0">
+          <img src="/img/app.webp" alt={t.foto} loading="lazy" class="h-full w-full object-cover" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

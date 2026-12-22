@@ -1,0 +1,39 @@
+---
+// src/components/Footer.astro — como "Footer 03" + "Footer bottom" del Figma
+import { idioma, textos, ruta } from '../i18n'
+import { CONTACTO, linkWhatsapp, linkTel } from '../lib/contacto'
+const lang = idioma(Astro.currentLocale)
+const t = textos(lang)
+const titulo = 'mb-2 text-s text-arena'
+const texto = 'text-xs text-arena/70'
+---
+<footer class="bg-navy text-arena">
+  <div class="contenedor grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="space-y-6">
+      <div><p class={titulo}>{t.footer.atencion}</p>{t.footer.atencionHorario.map(h => <p class={texto}>{h}</p>)}</div>
+      <div><p class={titulo}>{t.footer.ventas}</p>{t.footer.ventasHorario.map(h => <p class={texto}>{h}</p>)}</div>
+    </div>
+    <div class="space-y-6">
+      <div><p class={titulo}>{t.footer.whatsapp}</p><a href={linkWhatsapp(CONTACTO.whatsapp)} target="_blank" rel="noopener" class={`${texto} hover:text-arena`}>{CONTACTO.whatsapp}</a></div>
+      <div><p class={titulo}>{t.footer.llamadas}</p><a href={linkTel(CONTACTO.telefono)} class={`${texto} hover:text-arena`}>{CONTACTO.telefono}</a></div>
+    </div>
+    <div class="space-y-6">
+      <div><p class={titulo}>{t.footer.careers}</p><a href={`mailto:${CONTACTO.correoEmpleo}`} class={`${texto} hover:text-arena`}>{CONTACTO.correoEmpleo}</a></div>
+      <div><p class={titulo}>{t.footer.social}</p><a href={CONTACTO.instagram} target="_blank" rel="noopener" class={`${texto} hover:text-arena`}>@instagram</a></div>
+    </div>
+    <div>
+      <p class={titulo}>{t.footer.accesos}</p>
+      <ul class="space-y-1">
+        <li><a href={ruta('sucursales', lang)} class={`${texto} hover:text-arena`}>{t.nav.sucursales}</a></li>
+        <li><a href={ruta('app', lang)} class={`${texto} hover:text-arena`}>{t.nav.app}</a></li>
+        <li><a href={ruta('membresias', lang)} class={`${texto} hover:text-arena`}>{t.nav.membresias}</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-arena/15">
+    <div class="contenedor flex flex-wrap justify-between gap-2 py-4 text-xs uppercase text-arena/70">
+      <span>© {new Date().getFullYear()} Navy Training</span>
+      <span>{t.footer.derechos}</span>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,157 @@
+---
+// Sucursales · "Section 10": caja arena sobre fondo oscuro con el título y el mapa "Navy glow":
+// fondo casi negro y las avenidas pintadas en dorado con resplandor (como el Figma).
+// Mapa: MapLibre GL (gratis) con los mapas de OpenFreeMap (gratis, sin llave). Se carga solo cuando
+// la persona se acerca al mapa, para no hacer más lenta la página. Arranca en CDMX; arriba se cambia de zona
+// (CDMX / Querétaro) y abajo, al tocar una ubicación, el mapa vuela a ella y abre su tarjeta.
+import { idioma, textos } from '../../i18n'
+import { UBICACIONES, linkLlegar } from '../../lib/ubicaciones'
+const t = textos(idioma(Astro.currentLocale)).sucursales.mapa
+const zona = (ciudad: string) => (ciudad === 'Querétaro' ? 'qro' : 'cdmx')
+const datos = UBICACIONES.map(u => ({ id: u.id, nombre: u.nombre, zona: zona(u.ciudad), lat: u.lat, lng: u.lng, direccion: u.direccion.join(' '), llegar: linkLlegar(u) }))
+const zonas: [string, string][] = [['cdmx', t.cdmx], ['qro', t.qro]]
+---
+<section class="bg-navy px-gutter py-16 md:min-h-[780px] md:py-[108px]">
+  <div data-aparece class="mx-auto flex max-w-[1280px] flex-col gap-6 bg-arena p-4 md:p-6">
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-navy pb-6">
+      <h2 data-palabras data-retraso="200" class="text-h2 text-navy">{t.titulo}</h2>
+      <div class="flex gap-2" role="group" aria-label={t.zonas}>
+        {zonas.map(([z, texto], i) => (
+          <button type="button" data-zona={z} aria-pressed={i === 0 ? 'true' : 'false'}
+            class="btn btn-borde-oscuro !px-3 !py-1.5 !text-[13px] aria-pressed:!bg-navy aria-pressed:!text-humo">{texto}</button>
+        ))}
+      </div>
+    </div>
+    <div id="mapa-navy" data-ubicaciones={JSON.stringify(datos)} data-llegar={t.llegar} data-sin-mapa={t.sinMapa}
+      class="relative h-[420px] w-full overflow-hidden bg-[#0a0b0d] md:h-[663px]" role="region" aria-label={t.aria}></div>
+    <div class="flex flex-wrap gap-2">
+      {UBICACIONES.map(u => (
+        <button type="button" data-ir={u.id} class="btn btn-borde-oscuro !px-3 !py-1.5 !text-[13px]">{u.nombre}</button>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  import 'maplibre-gl/dist/maplibre-gl.css'
+  import type { StyleSpecification, ExpressionSpecification } from 'maplibre-gl'
+
+  type Lugar = { id: string; nombre: string; zona: string; lat: number; lng: number; direccion: string; llegar: string }
+
+  // ── Estilo "Navy glow" ─────────────────────────────────────────────────────
+  // Cada avenida se pinta tres veces: un resplandor ancho y difuminado, un halo medio y un centro delgado.
+  const DORADO = '#f0a24a'     // el resplandor
+  const NUCLEO = '#ffd9a6'     // el centro de las avenidas
+  const clases = (...c: string[]): ExpressionSpecification => ['in', ['get', 'class'], ['literal', c]]
+  const porZoom = (...pares: number[]): ExpressionSpecification => ['interpolate', ['linear'], ['zoom'], ...pares] as ExpressionSpecification
+  const linea = { 'line-cap': 'round', 'line-join': 'round' } as const
+  const GRANDES = clases('motorway', 'trunk', 'primary')
+
+  const ESTILO: StyleSpecification = {
+    version: 8,
+    sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+    layers: [
+      { id: 'fondo', type: 'background', paint: { 'background-color': '#0a0b0d' } },
+      { id: 'agua', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#0f1216' } },
+      { id: 'parques', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': '#0d0f0f', 'fill-opacity': 0.7 } },
+      // Calles chicas: apenas se ven, dan textura
+      { id: 'calles', type: 'line', source: 'omt', 'source-layer': 'transportation', layout: linea,
+        filter: clases('minor', 'service', 'tertiary'),
+        paint: { 'line-color': '#c98a45', 'line-opacity': porZoom(10, 0.04, 13, 0.16, 16, 0.3), 'line-width': porZoom(10, 0.3, 16, 1.2) } },
+      // Secundarias: brillo suave
+      { id: 'secundarias', type: 'line', source: 'omt', 'source-layer': 'transportation', layout: linea,
+        filter: clases('secondary'),
+        paint: { 'line-color': DORADO, 'line-opacity': porZoom(9, 0.15, 13, 0.45), 'line-width': porZoom(9, 0.5, 13, 1.4, 16, 3), 'line-blur': 0.5 } },
+      // Avenidas grandes: resplandor ancho + halo + centro
+      { id: 'resplandor', type: 'line', source: 'omt', 'source-layer': 'transportation', layout: linea, filter: GRANDES,
+        paint: { 'line-color': DORADO, 'line-opacity': 0.28, 'line-width': porZoom(8, 5, 12, 12, 16, 26), 'line-blur': porZoom(8, 4, 12, 9, 16, 16) } },
+      { id: 'halo', type: 'line', source: 'omt', 'source-layer': 'transportation', layout: linea, filter: GRANDES,
+        paint: { 'line-color': DORADO, 'line-opacity': 0.6, 'line-width': porZoom(8, 1.6, 12, 3.5, 16, 7), 'line-blur': 1.5 } },
+      { id: 'centro', type: 'line', source: 'omt', 'source-layer': 'transportation', layout: linea, filter: GRANDES,
+        paint: { 'line-color': NUCLEO, 'line-opacity': 0.95, 'line-width': porZoom(8, 0.6, 12, 1.2, 16, 2.4) } },
+    ],
+  }
+
+  const caja = document.getElementById('mapa-navy')
+  const conWebGL = () => {
+    try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch { return false }
+  }
+
+  async function iniciar() {
+    if (!caja) return
+    const lugares = JSON.parse(caja.dataset.ubicaciones || '[]') as Lugar[]
+    const llegar = caja.dataset.llegar || 'Cómo llegar'
+
+    // Navegador muy viejo: aviso sencillo (la lista de arriba ya trae "Cómo llegar" de cada una)
+    if (!conWebGL()) {
+      caja.innerHTML = `<p class="absolute inset-0 grid place-items-center p-6 text-center text-arena">${caja.dataset.sinMapa || ''}</p>`
+      return
+    }
+
+    // En desarrollo (npm run dev) la librería llega sin "default" y en el build final con "default": sirve igual en los dos
+    const modulo = await import('maplibre-gl')
+    const maplibregl = ((modulo as any).default ?? modulo) as typeof import('maplibre-gl')
+    // El "worker" (la parte que dibuja las calles) se sirve desde public/: lo copia "npm install" (postinstall).
+    // Así carga igual en npm run dev, en Windows y en Vercel, sin depender de cómo lo empaquete Vite.
+    maplibregl.setWorkerUrl('/maplibre-worker.js')
+    const limitesDe = (z: string) => {
+      const b = new maplibregl.LngLatBounds()
+      lugares.filter(u => u.zona === z).forEach(u => b.extend([u.lng, u.lat]))
+      return b
+    }
+
+    const mapa = new maplibregl.Map({
+      container: caja, style: ESTILO,
+      bounds: limitesDe('cdmx'), fitBoundsOptions: { padding: 90, maxZoom: 13 },
+      attributionControl: false, scrollZoom: false, dragRotate: false, pitchWithRotate: false,
+    })
+    mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+    mapa.addControl(new maplibregl.AttributionControl({ compact: true }))   // el crédito lo manda OpenFreeMap
+    mapa.touchZoomRotate.disableRotation()
+
+    // La rueda del mouse solo después de hacer clic en el mapa (para no atorar el scroll de la página)
+    mapa.on('click', () => mapa.scrollZoom.enable())
+    caja.addEventListener('mouseleave', () => mapa.scrollZoom.disable())
+
+    // Marcadores: cuadro arena que late, con el nombre al lado
+    const marcas: Record<string, InstanceType<typeof maplibregl.Marker>> = {}
+    lugares.forEach(u => {
+      const el = document.createElement('button')
+      el.type = 'button'
+      el.className = 'marcador-navy'
+      el.setAttribute('aria-label', u.nombre)
+      el.innerHTML = `<span class="marcador-navy__punto"></span><span class="marcador-navy__nombre">${u.nombre}</span>`
+      const tarjeta = new maplibregl.Popup({ offset: [12, -14], anchor: 'bottom-left', closeButton: true, maxWidth: '260px' })
+        .setHTML(`<b>${u.nombre}</b><br>${u.direccion}<br><a href="${u.llegar}" target="_blank" rel="noopener">${llegar} →</a>`)
+      marcas[u.id] = new maplibregl.Marker({ element: el, anchor: 'left', offset: [-8, 0] })
+        .setLngLat([u.lng, u.lat]).setPopup(tarjeta).addTo(mapa)
+    })
+
+    // Zonas: CDMX (con Interlomas) y Querétaro quedan muy lejos; se ve una a la vez
+    const botonesZona = document.querySelectorAll<HTMLButtonElement>('[data-zona]')
+    const marcarZona = (z?: string) => botonesZona.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.zona === z)))
+    botonesZona.forEach(b => b.addEventListener('click', () => {
+      Object.values(marcas).forEach(m => m.getPopup()?.remove())
+      mapa.fitBounds(limitesDe(b.dataset.zona!), { padding: 90, maxZoom: 13, duration: 1400 })
+      marcarZona(b.dataset.zona)
+    }))
+
+    document.querySelectorAll<HTMLButtonElement>('[data-ir]').forEach(b => b.addEventListener('click', () => {
+      const m = marcas[b.dataset.ir!]
+      const u = lugares.find(x => x.id === b.dataset.ir)
+      if (!m || !u) return
+      Object.values(marcas).forEach(x => x.getPopup()?.remove())
+      marcarZona(u.zona)
+      mapa.flyTo({ center: [u.lng, u.lat], zoom: 14.5, speed: 1.2, curve: 1.5 })
+      mapa.once('moveend', () => { if (!m.getPopup()?.isOpen()) m.togglePopup() })
+    }))
+  }
+
+  // Cargar el mapa hasta que la persona se acerca a él
+  if (caja) {
+    const obs = new IntersectionObserver(entradas => {
+      if (entradas.some(e => e.isIntersecting)) { obs.disconnect(); iniciar() }
+    }, { rootMargin: '400px' })
+    obs.observe(caja)
+  }
+</script>

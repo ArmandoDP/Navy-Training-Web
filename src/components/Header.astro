@@ -1,0 +1,92 @@
+---
+// src/components/Header.astro — logo, menú, cambio de idioma y botón de clase muestra (abre Reservar en modo clase muestra).
+// En la Home (hero=true), en escritorio: arriba el menú va a la izquierda, alineado con el logo grande del hero
+// y sin logo chico (como el Figma). Al bajar y salir el logo grande, el menú se desliza a la derecha
+// y aparece el logo chico a la izquierda. En celular y en las demás páginas se ve siempre igual.
+import { idioma, textos, ruta, RUTAS, type Pagina } from '../i18n'
+interface Props { pagina: Pagina; hero?: boolean }
+const { pagina, hero = false } = Astro.props
+const lang = idioma(Astro.currentLocale)
+const t = textos(lang)
+const links: [Pagina, string][] = [['sucursales', t.nav.sucursales], ['app', t.nav.app], ['membresias', t.nav.membresias], ['reservar', t.nav.reservar]]
+const otro = lang === 'es' ? 'en' : 'es'
+---
+<header id="header" data-hero={hero ? '' : undefined} data-estado={hero ? 'arriba' : 'abajo'}
+  class:list={['header top-0 z-50 w-full', hero ? 'fixed' : 'sticky']}>
+  <div class="header-fondo absolute inset-0 -z-10"></div>
+  <div class="contenedor relative flex h-16 items-center justify-between gap-6">
+    <a href={ruta('inicio', lang)} aria-label="Navy Training Center" class="header-logo shrink-0">
+      <img src="/logo-navy.svg" alt="NAVY" width="64" height="36" class="h-7 w-auto" />
+    </a>
+
+    <nav class="header-nav hidden items-center gap-7 md:flex" aria-label="Principal">
+      {links.map(([p, texto]) => (
+        <a href={ruta(p, lang)} aria-current={p === pagina ? 'page' : undefined}
+          class:list={['enlace-nav text-xs uppercase tracking-wide', p === pagina && 'activo']}>
+          {texto}
+        </a>
+      ))}
+      <a href={RUTAS[pagina][otro]} hreflang={otro} class="text-xs uppercase tracking-wide opacity-60 transition hover:opacity-100">
+        {otro === 'en' ? 'EN' : 'ES'}
+      </a>
+      <a href={`${ruta('reservar', lang)}?modo=muestra`} class="btn btn-oscuro !py-2 !text-xs">{t.nav.claseMuestra}</a>
+    </nav>
+
+    <!-- Celular -->
+    <div class="flex items-center gap-3 md:hidden">
+      <a href={`${ruta('reservar', lang)}?modo=muestra`} class="btn btn-oscuro !py-2 !text-xs">{t.nav.claseMuestra}</a>
+      <button id="abrir-menu" aria-label={t.nav.menu} aria-expanded="false" aria-controls="menu-movil" class="grid h-10 w-10 place-items-center">
+        <span class="hamburguesa"></span>
+      </button>
+    </div>
+  </div>
+
+  <div id="menu-movil" class="menu-movil md:hidden" aria-hidden="true">
+    <nav class="contenedor flex flex-col py-4" aria-label={t.nav.menu}>
+      {links.map(([p, texto], i) => <a href={ruta(p, lang)} style={`--i:${i}`} class="py-3 text-h3 uppercase">{texto}</a>)}
+      <a href={RUTAS[pagina][otro]} hreflang={otro} style={`--i:${links.length}`} class="py-3 text-s uppercase opacity-60">{otro === 'en' ? 'English' : 'Español'}</a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  // Menú del celular
+  const header = document.getElementById('header')!
+  const boton = document.getElementById('abrir-menu')
+  const menu = document.getElementById('menu-movil')!
+  const cerrar = () => { header.classList.remove('menu-abierto'); boton?.setAttribute('aria-expanded', 'false'); menu.setAttribute('aria-hidden', 'true') }
+  boton?.addEventListener('click', () => {
+    const abrir = !header.classList.contains('menu-abierto')
+    header.classList.toggle('menu-abierto', abrir)
+    boton.setAttribute('aria-expanded', String(abrir))
+    menu.setAttribute('aria-hidden', String(!abrir))
+  })
+  menu.addEventListener('click', e => { if ((e.target as HTMLElement).closest('a')) cerrar() })
+
+  // Home en escritorio: el menú empieza a la izquierda (alineado con el logo grande) y se va a la derecha al bajar
+  if (header.hasAttribute('data-hero')) {
+    const nav = header.querySelector<HTMLElement>('.header-nav')!
+    const ancla = document.querySelector<HTMLElement>('[data-hero-inicio]')     // el bloque de texto del hero
+    const logoGrande = document.querySelector<HTMLElement>('[data-hero-logo]')
+
+    const medir = () => {
+      if (!ancla || innerWidth < 768) { header.style.removeProperty('--nav-x'); return }
+      const prev = nav.style.transform
+      nav.style.transition = 'none'; nav.style.transform = 'none'
+      const destino = ancla.getBoundingClientRect().left + parseFloat(getComputedStyle(ancla).paddingLeft)
+      header.style.setProperty('--nav-x', `${destino - nav.getBoundingClientRect().left}px`)
+      nav.style.transform = prev; void nav.offsetWidth; nav.style.transition = ''
+    }
+    medir()
+    addEventListener('resize', medir)
+    document.fonts?.ready.then(medir)
+
+    // Arriba mientras se vea el logo grande; abajo en cuanto se va
+    if (logoGrande) {
+      new IntersectionObserver(([e]) => {
+        const arriba = e.isIntersecting || e.boundingClientRect.top > 0
+        header.dataset.estado = arriba ? 'arriba' : 'abajo'
+      }, { rootMargin: '-64px 0px 0px 0px' }).observe(logoGrande)
+    }
+  }
+</script>

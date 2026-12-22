@@ -1,0 +1,24 @@
+---
+// App · "Section 8": foto de fondo y una caja arena a la derecha con "Descarga la app" y los botones
+import { idioma, textos } from '../../i18n'
+import { CONTACTO } from '../../lib/contacto'
+const t = textos(idioma(Astro.currentLocale)).app.descarga
+---
+<section class="relative overflow-hidden px-gutter py-16 md:min-h-[780px] md:py-[108px]">
+  <div data-parallax="0.15" style="--escala:1.2" class="absolute inset-0">
+    <img src="/img/app-descarga.webp" alt={t.foto} loading="lazy" class="h-full w-full object-cover" />
+  </div>
+  <div class="absolute inset-0 bg-navy-ink/30"></div>
+  <div class="relative mx-auto flex max-w-[1280px] justify-end md:min-h-[564px] md:items-center">
+    <div data-aparece class="flex w-full max-w-[640px] flex-col justify-between gap-12 bg-arena p-6 text-navy-ink md:min-h-[400px] md:p-9">
+      <h2 data-palabras data-retraso="250" class="text-h2 text-navy">{t.titulo}</h2>
+      <div class="flex flex-col gap-6 border-t border-navy pt-6">
+        <p class="text-m">{t.texto}</p>
+        <div class="flex flex-wrap gap-[18px]">
+          <a href={CONTACTO.appStore} target="_blank" rel="noopener" class="btn btn-oscuro">{t.appStore}</a>
+          <a href={CONTACTO.googlePlay} target="_blank" rel="noopener" class="btn btn-borde-oscuro">{t.googlePlay}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

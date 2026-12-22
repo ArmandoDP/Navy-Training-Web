@@ -1,0 +1,23 @@
+---
+// App · "Slider 2": beneficios de la app en tres tarjetas (foto cuadrada, título y texto) sobre fondo arena
+import { idioma, textos } from '../../i18n'
+const t = textos(idioma(Astro.currentLocale)).app.beneficios
+---
+<section class="border-b border-navy bg-arena px-gutter py-16 text-navy md:min-h-[750px] md:py-[108px]">
+  <div class="mx-auto flex max-w-[1280px] flex-col gap-10 md:gap-[54px]">
+    <h2 data-palabras class="text-h2">{t.titulo}</h2>
+    <div class="grid gap-6 md:grid-cols-3">
+      {t.lista.map((b, i) => (
+        <article data-aparece data-retraso={String(150 + i * 120)} class="flex flex-col border border-navy">
+          <div class="aspect-square overflow-hidden">
+            <img src={b.foto} alt={b.alt} loading="lazy" class="h-full w-full object-cover transition duration-700 hover:scale-105" />
+          </div>
+          <div class="flex flex-col gap-4 border-t border-navy p-4">
+            <h3 class="border-b border-navy pb-4 text-h3">{b.titulo}</h3>
+            <p class="text-m">{b.texto}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,11 @@
+---
+// Home · "Section clients": el texto que corre de lado a lado
+import { idioma, textos } from '../../i18n'
+const t = textos(idioma(Astro.currentLocale)).home
+const frase = `${t.cinta} // `
+---
+<section data-aparece class="overflow-hidden py-12" aria-label={t.cinta}>
+  <div class="cinta text-h1 whitespace-nowrap text-[#1d202b]" aria-hidden="true">
+    {Array.from({ length: 8 }).map(() => <span class="pr-[0.3em] uppercase font-medium">{frase}</span>)}
+  </div>
+</section>

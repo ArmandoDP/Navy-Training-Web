@@ -1,0 +1,8 @@
+---
+// src/pages/en/book.astro — Book a class in English
+import Base from '../../layouts/Base.astro'
+import PaginaReservar from '../../components/PaginaReservar.astro'
+import { textos } from '../../i18n'
+const t = textos('en').reservar.meta
+---
+<Base pagina="reservar" titulo={t.titulo} descripcion={t.descripcion}><PaginaReservar /></Base>

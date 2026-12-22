@@ -1,0 +1,69 @@
+---
+// Home · "Slider 2": las clases en tarjetas que se deslizan (flechas, puntitos y con el dedo en celular)
+import { idioma, textos } from '../../i18n'
+const t = textos(idioma(Astro.currentLocale)).home.clases
+---
+<section class="px-gutter py-16 md:py-[108px]" data-carrusel>
+  <div class="mx-auto flex max-w-[1280px] flex-col gap-[54px]">
+    <h2 data-palabras class="text-h2">{t.titulo}</h2>
+
+    <div>
+      <!-- Las tarjetas: tres a la vista en escritorio y la cuarta asomándose -->
+      <ul data-pista class="sin-barra -mr-gutter flex snap-x snap-mandatory gap-6 overflow-x-auto pr-gutter">
+        {t.lista.map((c, i) => (
+          <li data-aparece data-retraso={String(i * 120)} class="tarjeta flex w-[82%] shrink-0 snap-start flex-col border border-arena bg-arena sm:w-[48%] lg:w-[calc((1280px-48px)/3)]">
+            <div class="tarjeta-foto aspect-[800/940] w-full overflow-hidden">
+              <img src={c.foto} alt={c.nombre} loading="lazy" class="h-full w-full object-cover" />
+            </div>
+            <div class="flex flex-1 flex-col gap-4 border-x border-b border-navy p-4 text-[#1d202b]">
+              <div class="flex flex-col gap-[10.67px] border-b border-navy pb-4">
+                <p class="text-xs">{c.duracion}</p>
+                <h3 class="text-h3">{c.nombre}</h3>
+              </div>
+              <p class="text-m">{c.texto}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <!-- Puntitos y flechas -->
+      <div class="mt-9 flex items-center justify-between">
+        <div class="flex items-center gap-[9px]" data-puntos>
+          {t.lista.map((_, i) => <span class:list={['h-3 bg-navy-ink/20 transition-all', i === 0 ? 'w-[34px] !bg-navy' : 'w-3']}></span>)}
+        </div>
+        <div class="flex gap-[20px]">
+          <button type="button" data-anterior aria-label={t.anterior} class="border border-navy bg-arena p-[10px] transition hover:bg-navy hover:text-arena disabled:opacity-30">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 6l-6 6 6 6" /></svg>
+          </button>
+          <button type="button" data-siguiente aria-label={t.siguiente} class="border border-navy bg-arena p-[10px] transition hover:bg-navy hover:text-arena disabled:opacity-30">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 6l6 6-6 6" /></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-carrusel]').forEach(car => {
+    const pista = car.querySelector<HTMLElement>('[data-pista]')!
+    const tarjetas = Array.from(pista.children) as HTMLElement[]
+    const puntos = Array.from(car.querySelector('[data-puntos]')!.children) as HTMLElement[]
+    const ant = car.querySelector<HTMLButtonElement>('[data-anterior]')!
+    const sig = car.querySelector<HTMLButtonElement>('[data-siguiente]')!
+    const paso = () => tarjetas[0].offsetWidth + 24
+
+    const pintar = () => {
+      const i = Math.round(pista.scrollLeft / paso())
+      puntos.forEach((p, j) => {
+        p.classList.toggle('w-[34px]', j === i); p.classList.toggle('!bg-navy', j === i); p.classList.toggle('w-3', j !== i)
+      })
+      ant.disabled = pista.scrollLeft < 5
+      sig.disabled = pista.scrollLeft + pista.clientWidth >= pista.scrollWidth - 5
+    }
+    ant.addEventListener('click', () => pista.scrollBy({ left: -paso(), behavior: 'smooth' }))
+    sig.addEventListener('click', () => pista.scrollBy({ left: paso(), behavior: 'smooth' }))
+    pista.addEventListener('scroll', () => requestAnimationFrame(pintar), { passive: true })
+    pintar()
+  })
+</script>

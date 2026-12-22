@@ -1,0 +1,18 @@
+---
+// Home · "Section basic": caja con borde (título, texto y botón a Membresías) y foto al lado
+import { idioma, textos, ruta } from '../../i18n'
+const lang = idioma(Astro.currentLocale)
+const t = textos(lang).home.comunidad
+---
+<section class="px-gutter py-16 md:py-[108px]">
+  <div class="mx-auto grid max-w-[1280px] md:grid-cols-2">
+    <div data-aparece class="flex flex-col items-start gap-6 border border-navy p-8 md:p-[54px]">
+      <h2 data-palabras data-retraso="200" class="text-h2 text-navy">{t.titulo}</h2>
+      <p class="text-m text-navy">{t.texto}</p>
+      <a href={ruta('membresias', lang)} class="btn btn-oscuro btn-grande">{t.boton}</a>
+    </div>
+    <div data-revela data-retraso="150" class="relative min-h-[280px] overflow-hidden">
+      <img src="/img/comunidad.webp" alt={t.foto} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+    </div>
+  </div>
+</section>

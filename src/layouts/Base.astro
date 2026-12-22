@@ -1,0 +1,43 @@
+---
+// src/layouts/Base.astro — el marco de todas las páginas: idioma, SEO, header y footer
+import '../styles/global.css'
+import Header from '../components/Header.astro'
+import Footer from '../components/Footer.astro'
+import { idioma, textos, RUTAS, type Pagina } from '../i18n'
+
+interface Props { pagina: Pagina; titulo?: string; descripcion?: string; oscuro?: boolean }
+const { pagina, titulo, descripcion } = Astro.props
+const lang = idioma(Astro.currentLocale)
+const t = textos(lang)
+const site = Astro.site!.toString().replace(/\/$/, '')
+const tituloFinal = titulo ? `${titulo} · Navy Training Center` : t.meta.titulo
+const desc = descripcion || t.meta.descripcion
+---
+<!doctype html>
+<html lang={lang === 'es' ? 'es-MX' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloFinal}</title>
+    <meta name="description" content={desc} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Cada página en los dos idiomas, para que Google muestre la correcta -->
+    <link rel="canonical" href={`${site}${RUTAS[pagina][lang]}`} />
+    <link rel="alternate" hreflang="es-MX" href={`${site}${RUTAS[pagina].es}`} />
+    <link rel="alternate" hreflang="en" href={`${site}${RUTAS[pagina].en}`} />
+    <link rel="alternate" hreflang="x-default" href={`${site}${RUTAS[pagina].es}`} />
+    <meta property="og:title" content={tituloFinal} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:image" content={`${site}/og.jpg`} />
+    <meta property="og:locale" content={lang === 'es' ? 'es_MX' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- Con JS y sin "menos movimiento": las cosas empiezan escondidas y aparecen al hacer scroll -->
+    <script is:inline>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('anim')</script>
+  </head>
+  <body class="min-h-dvh">
+    <Header pagina={pagina} hero={pagina === 'inicio'} />
+    <main><slot /></main>
+    <Footer />
+    <script>import '../scripts/animaciones'</script>
+  </body>
+</html>

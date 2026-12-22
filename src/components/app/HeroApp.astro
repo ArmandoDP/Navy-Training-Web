@@ -1,0 +1,25 @@
+---
+// App · "Section 05": foto de fondo oscurecida, título arriba y texto + botones de descarga abajo.
+// Las dos líneas verticales del Figma son los bordes del bloque de texto (de arriba a abajo de la sección).
+import { idioma, textos } from '../../i18n'
+import { CONTACTO } from '../../lib/contacto'
+const t = textos(idioma(Astro.currentLocale)).app.hero
+---
+<section class="relative overflow-hidden border-b border-navy text-arena">
+  <div data-parallax="0.12" style="--escala:1.15" class="absolute inset-0">
+    <img src="/img/app-hero.webp" alt={t.foto} class="h-full w-full object-cover" fetchpriority="high" />
+  </div>
+  <div class="absolute inset-0 bg-navy-ink/50"></div>
+  <div class="contenedor relative">
+    <div class="flex min-h-[560px] max-w-[640px] flex-col justify-between gap-16 border-x-[0.5px] border-arena/70 px-6 py-16 md:min-h-[740px] md:px-9 md:py-[108px]">
+      <h1 data-palabras data-retraso="150" class="text-h1">{t.titulo}</h1>
+      <div data-aparece data-retraso="450" class="flex flex-col gap-6 border-t border-arena pt-6">
+        <p class="text-m">{t.texto}</p>
+        <div class="flex flex-wrap gap-[18px]">
+          <a href={CONTACTO.appStore} target="_blank" rel="noopener" class="btn btn-claro">{t.appStore}</a>
+          <a href={CONTACTO.googlePlay} target="_blank" rel="noopener" class="btn btn-borde-claro">{t.googlePlay}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

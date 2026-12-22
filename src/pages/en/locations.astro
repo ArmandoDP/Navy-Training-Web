@@ -1,0 +1,8 @@
+---
+// src/pages/en/locations.astro — Locations in English
+import Base from '../../layouts/Base.astro'
+import PaginaSucursales from '../../components/PaginaSucursales.astro'
+import { textos } from '../../i18n'
+const t = textos('en').sucursales.meta
+---
+<Base pagina="sucursales" titulo={t.titulo} descripcion={t.descripcion}><PaginaSucursales /></Base>

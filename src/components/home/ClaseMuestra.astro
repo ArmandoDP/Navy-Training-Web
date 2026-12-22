@@ -1,0 +1,91 @@
+---
+// Home · "Section 7": agenda tu clase muestra (fondo oscuro, pasos y formulario; foto a la derecha).
+// Paso 1 (este): sus datos y su sucursal. Paso 2 "Agenda tu visita": por ahora abre WhatsApp de Navy
+// con sus datos ya escritos. Cuando el backend tenga el endpoint de horarios de clase muestra,
+// aquí se cambia por elegir día y hora.
+import { idioma, textos } from '../../i18n'
+import { UBICACIONES } from '../../lib/ubicaciones'
+import { CONTACTO, linkWhatsapp } from '../../lib/contacto'
+const lang = idioma(Astro.currentLocale)
+const t = textos(lang).home.muestra
+const campo = 'flex flex-col gap-1 border-[0.5px] border-[#dad5c5] p-[10px] focus-within:border-arena focus-within:bg-white/5 data-[error=true]:border-red-400'
+const etiqueta = 'text-[11px] leading-[1.2] text-[#dad5c5]/80'
+const entrada = 'w-full bg-transparent text-[14px] leading-[1.2] text-[#dad5c5] outline-none placeholder:text-[#dad5c5]/40'
+---
+<section id="clase-muestra" class="scroll-mt-16 border-b border-navy">
+  <div class="grid md:grid-cols-2">
+    <div class="flex justify-end bg-navy px-gutter md:px-0">
+      <div class="flex w-full max-w-[640px] flex-col gap-[54px] py-16 md:py-[108px] md:pl-gutter md:pr-[81px]">
+        <h2 data-palabras class="text-h2 text-arena">{t.titulo}</h2>
+
+        <form id="form-muestra" novalidate data-aparece data-retraso="250" class="flex flex-col gap-[22px] text-[#dad5c5]"
+          data-wa={linkWhatsapp(CONTACTO.whatsapp)} data-lang={lang}>
+          <!-- Pasos -->
+          <div class="flex gap-0 border-b-[0.5px] border-[#dad5c5] pb-[10px] text-[13px] leading-[1.2]">
+            <div class="flex w-1/2 flex-col gap-1"><span class="text-[10px]">01</span><span>{t.paso1}</span></div>
+            <div class="flex w-1/2 flex-col gap-1 border-l-[0.5px] border-[#dad5c5] pl-[10px] opacity-60"><span class="text-[10px]">02</span><span>{t.paso2}</span></div>
+          </div>
+          <p class="text-[16px] leading-[1.2]">{t.dosPasos}</p>
+
+          <div class="flex flex-col gap-[19px]">
+            <label class={campo}><span class={etiqueta}>{t.nombre}</span>
+              <input name="nombre" required autocomplete="given-name" class={entrada} /></label>
+            <label class={campo}><span class={etiqueta}>{t.apellidos}</span>
+              <input name="apellidos" required autocomplete="family-name" class={entrada} /></label>
+            <label class={campo}><span class={etiqueta}>{t.email}</span>
+              <input name="email" type="email" required autocomplete="email" class={entrada} /></label>
+            <label class={campo}><span class={etiqueta}>{t.celular}</span>
+              <input name="celular" type="tel" required autocomplete="tel" inputmode="tel" placeholder="+52 55 0000 0000" class={entrada} /></label>
+            <label class={campo}><span class={etiqueta}>{t.sucursal}</span>
+              <select name="sucursal" required class={`${entrada} cursor-pointer [&>option]:text-navy`}>
+                <option value="">—</option>
+                {UBICACIONES.flatMap(u => u.clubs).map(s => <option value={s}>{s}</option>)}
+              </select></label>
+            <p data-error hidden class="text-[13px] text-red-300">{t.error}</p>
+            <button type="submit" class="h-[49px] border-[0.5px] border-[#dad5c5] bg-[#dad5c5] text-[13px] font-bold uppercase text-black transition hover:bg-arena">
+              {t.continuar}
+            </button>
+          </div>
+        </form>
+
+        <p class="text-[12px] leading-[1.2] text-arena"><b>{t.terminos}.</b> {t.terminosTexto}</p>
+      </div>
+    </div>
+    <div class="relative order-first min-h-[360px] md:order-none md:min-h-0">
+      <div data-revela class="absolute inset-0 overflow-hidden">
+        <div data-parallax="0.1" class="absolute inset-0">
+          <img src="/img/clase-muestra.webp" alt={t.foto} loading="lazy" class="h-full w-full object-cover" />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const form = document.getElementById('form-muestra') as HTMLFormElement | null
+  form?.addEventListener('submit', e => {
+    e.preventDefault()
+    let ok = true
+    form.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach(c => {
+      const bien = c.checkValidity() && c.value.trim() !== ''
+      c.closest('label')!.dataset.error = String(!bien)
+      if (!bien) ok = false
+    })
+    form.querySelector<HTMLElement>('[data-error]')!.hidden = ok
+    if (!ok) return
+    const d = Object.fromEntries(new FormData(form)) as Record<string, string>
+    const es = form.dataset.lang !== 'en'
+    const msg = es
+      ? `Hola NAVY, quiero agendar mi clase muestra.\nNombre: ${d.nombre} ${d.apellidos}\nCorreo: ${d.email}\nCelular: ${d.celular}\nSucursal: ${d.sucursal}`
+      : `Hi NAVY, I'd like to book my trial class.\nName: ${d.nombre} ${d.apellidos}\nEmail: ${d.email}\nMobile: ${d.celular}\nLocation: ${d.sucursal}`
+    window.open(`${form.dataset.wa}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener')
+  })
+  form?.addEventListener('input', e => { (e.target as HTMLElement).closest('label')!.dataset.error = 'false' })
+
+  // Botones "Agendar visita" (página Sucursales): eligen su sucursal en el formulario y llevan el cursor al nombre
+  document.querySelectorAll<HTMLAnchorElement>('[data-agendar]').forEach(a => a.addEventListener('click', () => {
+    const select = form?.querySelector<HTMLSelectElement>('select[name="sucursal"]')
+    if (select) { select.value = a.dataset.agendar || ''; select.closest('label')!.dataset.error = 'false' }
+    setTimeout(() => form?.querySelector<HTMLInputElement>('input[name="nombre"]')?.focus({ preventScroll: true }), 900)
+  }))
+</script>
