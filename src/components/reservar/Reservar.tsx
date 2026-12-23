@@ -4,6 +4,7 @@
 //    · No: clase muestra gratis (una por persona) con nombre, correo y celular.
 // Todo pasa por el backend (/web/...): la web no habla directo con Supabase.
 import { useEffect, useMemo, useState } from 'react'
+import Alerta from '../ui/Alerta'
 
 type T = Record<string, string>
 type Clase = { id: string; nombre: string; horario: string; duracion: number; coach: string | null; capacidad: number; libres: number }
@@ -20,6 +21,7 @@ const LLAVE_SESION = 'navy_sesion'
 const diaClave = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: ZONA })              // 2026-12-21
 const hora = (iso: string, lang: string) => new Date(iso).toLocaleTimeString(lang === 'en' ? 'en-US' : 'es-MX', { timeZone: ZONA, hour: 'numeric', minute: '2-digit' })
 const llenar = (txt: string, v: Record<string, string | number>) => txt.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''))
+const dinero = (n: number) => `$${Math.round(Number(n || 0)).toLocaleString('es-MX')}`
 
 function leerSesion(): Sesion | null {
   try {
@@ -39,6 +41,7 @@ async function pedir(ruta: string, opciones: RequestInit = {}, token?: string) {
     const error: any = new Error(typeof d === 'string' ? d : d?.mensaje || 'Algo salió mal. Intenta de nuevo.')
     error.codigo = typeof d === 'object' ? d?.codigo : undefined
     error.status = r.status
+    error.datos = typeof d === 'object' ? d : null
     throw error
   }
   return datos
@@ -77,6 +80,15 @@ export default function Reservar({ t, lang, clubs, whatsapp, membresias }: { t: 
   const [elegida, setElegida] = useState<Clase | null>(null)
   const [hecho, setHecho] = useState<Hecho | null>(null)
   const [reservadas, setReservadas] = useState<string[]>([])
+  const [regreso, setRegreso] = useState<'ok' | 'cancelado' | null>(null)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    const pago = q.get('pago')
+    if (pago === 'ok' || pago === 'cancelado') {
+      setRegreso(pago); q.delete('pago'); q.delete('session_id')
+      history.replaceState(null, '', window.location.pathname + (q.toString() ? `?${q}` : ''))
+    }
+  }, [])
 
   // Cargar el horario de la sucursal (14 días de una vez)
   useEffect(() => {
@@ -102,6 +114,12 @@ export default function Reservar({ t, lang, clubs, whatsapp, membresias }: { t: 
 
   return (
     <div className="flex flex-col gap-8">
+      {regreso && (
+        <div className="r-rebote flex items-center justify-between gap-3 border border-navy bg-navy/5 p-4">
+          <p className="text-[15px]">{regreso === 'ok' ? t.penalizacionPagada : t.pagoCancelado}</p>
+          <button type="button" onClick={() => setRegreso(null)} aria-label={t.cerrar} className="text-[24px] leading-none opacity-70 hover:opacity-100">×</button>
+        </div>
+      )}
       {/* Sucursal */}
       <div className="flex flex-col gap-3">
         <p className="text-[13px] uppercase tracking-wide opacity-70">{t.sucursal}</p>
@@ -192,6 +210,7 @@ function Panel({ clase, club, t, lang, whatsapp, membresias, modoInicial, onCerr
   useEffect(() => { cargarMapa() }, [clase.id])
   const sinElegirLugar = () => { setErrorMapa(false); setMapa({ layout: [], spots: [] }); setLugar(null); setEnMapa(false) }
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [alerta, setAlerta] = useState<null | { tipo: 'pausada'; texto: string } | { tipo: 'penalizacion'; id: string; monto: number; texto: string }>(null)
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [cerrando, setCerrando] = useState(false)
@@ -219,6 +238,8 @@ function Panel({ clase, club, t, lang, whatsapp, membresias, modoInicial, onCerr
     if (c === 'ya_tuvo_muestra') return setAviso({ titulo: t.yaTuvoTitulo, texto: e.message, acciones: ['membresias', 'cliente', 'whatsapp'] })
     if (c === 'es_cliente') return setAviso({ titulo: t.esClienteTitulo, texto: e.message, acciones: ['cliente'] })
     if (c === 'sin_cuenta') return setAviso({ titulo: t.sinCuentaTitulo, texto: e.message, acciones: ['muestra'] })
+    if (c === 'membresia_pausada') return setAlerta({ tipo: 'pausada', texto: e.message })
+    if (c === 'penalizacion_pendiente') return setAlerta({ tipo: 'penalizacion', id: e.datos?.penalizacion_id, monto: e.datos?.monto, texto: e.message })
     if (c === 'sin_plan' || c === 'plan_vencido' || c === 'sin_clases') return setAviso({ titulo: t.sinPlanTitulo, texto: e.message, acciones: ['membresias', 'whatsapp'] })
     if (c === 'spot_ocupado' || c === 'spot_invalido') { setLugar(null); setEnMapa(true); cargarMapa(true); return setError(e.message) }
     if (e.status === 401) { localStorage.removeItem(LLAVE_SESION); setSesion(null); setPaso('correo'); return setError(t.sesionVencida) }
@@ -258,6 +279,15 @@ function Panel({ clase, club, t, lang, whatsapp, membresias, modoInicial, onCerr
       const r = await pedir('/clase-muestra', { method: 'POST', body: JSON.stringify({ clase_id: clase.id, spot_id: lugar?.id || null, ...f }) })
       onListo({ clase: r.clase, cuando: r.cuando, sucursal: r.sucursal, lugar: r.lugar, horario: r.horario, muestra: true })
     } catch (err) { manejar(err) } finally { setEnviando(false) }
+  }
+
+  const pagarPenalizacion = async (id: string) => {
+    if (!sesion) return
+    setEnviando(true)
+    try {
+      const r = await pedir('/penalizacion/pagar', { method: 'POST', body: JSON.stringify({ penalizacion_id: id, lang }) }, sesion.token)
+      window.location.href = r.url
+    } catch (e: any) { setAlerta(null); setError(e.message); setEnviando(false) }
   }
 
   const salir = () => { localStorage.removeItem(LLAVE_SESION); setSesion(null); setPaso('correo'); setCodigo('') }
@@ -306,7 +336,7 @@ function Panel({ clase, club, t, lang, whatsapp, membresias, modoInicial, onCerr
               </div>
             </div>
           ) : aviso ? (
-            <div className="flex flex-col gap-4">
+            <div className="r-rebote flex flex-col gap-4">
               <p className="text-h3 uppercase">{aviso.titulo}</p>
               <p className="text-m">{aviso.texto}</p>
               <div className="flex flex-wrap gap-3">
@@ -372,6 +402,22 @@ function Panel({ clase, club, t, lang, whatsapp, membresias, modoInicial, onCerr
           {error && !aviso && <p className="border border-navy bg-navy/5 p-3 text-[14px]">{error}</p>}
         </div>
       </div>
+
+      {alerta?.tipo === 'pausada' && (
+        <Alerta icono="pausa" titulo={t.pausadaTitulo} onCerrar={() => setAlerta(null)}
+          acciones={[{ texto: t.whatsapp, href: whatsapp, externo: true, principal: true }, { texto: t.cerrar }]}>
+          {alerta.texto}
+        </Alerta>
+      )}
+      {alerta?.tipo === 'penalizacion' && (
+        <Alerta icono="alerta" titulo={t.penalizacionTitulo} onCerrar={() => setAlerta(null)}
+          acciones={[
+            { texto: enviando ? t.abriendoPago : llenar(t.pagarPenalizacion, { p: dinero(alerta.monto) }), principal: true, deshabilitado: enviando, onClick: () => pagarPenalizacion(alerta.id) },
+            { texto: t.whatsapp, href: whatsapp, externo: true },
+          ]}>
+          {alerta.texto}
+        </Alerta>
+      )}
     </div>
   )
 }

@@ -1,0 +1,8 @@
+---
+// src/pages/membresias.astro — Membresías en español
+import Base from '../layouts/Base.astro'
+import PaginaMembresias from '../components/PaginaMembresias.astro'
+import { textos } from '../i18n'
+const t = textos('es').membresias.meta
+---
+<Base pagina="membresias" titulo={t.titulo} descripcion={t.descripcion}><PaginaMembresias /></Base>

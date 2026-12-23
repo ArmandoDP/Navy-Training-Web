@@ -79,12 +79,14 @@ h1, h2, h3 { font-weight: 500; letter-spacing: -0.02em; text-transform: uppercas
 @keyframes r-sube   { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
 @keyframes r-entra  { from { opacity: 0 } to { opacity: 1 } }
 @keyframes r-sale   { from { opacity: 1 } to { opacity: 0 } }
-@keyframes r-panel  { from { opacity: 0; transform: translateY(28px) scale(.985) } to { opacity: 1; transform: none } }
+@keyframes r-panel  { 0% { opacity: 0; transform: translateY(40px) scale(.9) } 55% { opacity: 1; transform: translateY(-6px) scale(1.015) } 78% { transform: translateY(2px) scale(.997) } 100% { opacity: 1; transform: none } }
+@keyframes r-rebote { 0% { opacity: 0; transform: scale(.82) } 50% { opacity: 1; transform: scale(1.04) } 72% { transform: scale(.98) } 88% { transform: scale(1.01) } 100% { opacity: 1; transform: none } }
 @keyframes r-panel-sale { from { opacity: 1; transform: none } to { opacity: 0; transform: translateY(20px) scale(.985) } }
 @keyframes r-pop    { from { opacity: 0; transform: scale(.7) } to { opacity: 1; transform: none } }
 .anim .r-sube  { animation: r-sube .6s var(--curva) both; animation-delay: calc(var(--i, 0) * 50ms); }
 .anim .r-fondo { animation: r-entra .3s ease both; }
-.anim .r-panel { animation: r-panel .55s var(--curva) both; }
+.anim .r-panel { animation: r-panel .62s cubic-bezier(.2,.9,.3,1) both; }
+.anim .r-rebote { animation: r-rebote .6s cubic-bezier(.2,.9,.3,1) both; }
 .anim .r-cerrando.r-fondo { animation: r-sale .26s ease both; }
 .anim .r-cerrando .r-panel { animation: r-panel-sale .26s ease-in both; }
 .anim .r-pop   { animation: r-pop .4s var(--curva) both; animation-delay: calc(var(--i, 0) * 14ms); }
@@ -170,3 +172,9 @@ html.lenis, html.lenis body { height: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
   [data-parallax] { transform: none !important; }
 }
+
+/* Membresías */
+.m-tab { transition: transform .45s var(--curva); }
+.m-tarjeta { transition: border-color .25s, transform .35s var(--curva), box-shadow .35s var(--curva); }
+@media (hover: hover) { .m-tarjeta:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -24px rgba(23,27,36,.45); } }
+.anim .r-cerrando .r-panel-salida { animation: r-panel-sale .26s ease-in both; }
