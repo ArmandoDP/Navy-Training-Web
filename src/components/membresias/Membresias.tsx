@@ -53,6 +53,17 @@ async function pedir(ruta: string, opciones: RequestInit = {}, token?: string) {
   return datos
 }
 
+// Planes ya cargados por sucursal: cambiar de sucursal es instantáneo y no se vuelve a pedir
+const guardados = new Map<string, Promise<Plan[]>>()
+function pedirPlanes(club: string): Promise<Plan[]> {
+  if (!guardados.has(club)) {
+    const p = pedir(`/paquetes?sucursal=${encodeURIComponent(club)}`).then(d => (d.paquetes || []) as Plan[])
+    p.catch(() => guardados.delete(club))          // si falló, la próxima vez se vuelve a intentar
+    guardados.set(club, p)
+  }
+  return guardados.get(club)!
+}
+
 // ── Textos de cada plan (las mismas reglas que la app) ──
 function periodo(p: Plan, t: T) {
   const d = vigencia(p)
@@ -104,13 +115,29 @@ export default function Membresias({ t, lang, clubs, whatsapp, reservar, app, te
 
   useEffect(() => {
     let vivo = true
-    setCargando(true); setError('')
-    pedir(`/paquetes?sucursal=${encodeURIComponent(club)}`)
-      .then(d => { if (vivo) setPlanes(d.paquetes || []) })
+    setError('')
+    let listo = false
+    // Si ya estaba cargada no se ve el "cargando" ni un instante
+    queueMicrotask(() => { if (!listo && vivo) setCargando(true) })
+    pedirPlanes(club)
+      .then(d => { if (vivo) setPlanes(d) })
       .catch(() => { if (vivo) { setPlanes([]); setError(t.errorPlanes) } })
-      .finally(() => { if (vivo) setCargando(false) })
+      .finally(() => { listo = true; if (vivo) setCargando(false) })
     return () => { vivo = false }
   }, [club])
+
+  // En cuanto sale la primera sucursal, se precargan las demás (de 2 en 2, sin estorbar)
+  const [precargar, setPrecargar] = useState(false)
+  useEffect(() => { if (!cargando && !precargar) setPrecargar(true) }, [cargando])
+  useEffect(() => {
+    if (!precargar) return
+    const pendientes = clubs.filter(c => !guardados.has(c))
+    const siguiente = (): Promise<void> => {
+      const c = pendientes.shift()
+      return c ? pedirPlanes(c).catch(() => {}).then(siguiente) : Promise.resolve()
+    }
+    siguiente(); siguiente()
+  }, [precargar])
 
   const cuentas = { recurrente: planes.filter(p => p.es_recurrente).length, unico: planes.filter(p => !p.es_recurrente).length }
   // Si la sucursal no tiene mensualidades, abre en paquetes (y al revés)
@@ -153,6 +180,7 @@ export default function Membresias({ t, lang, clubs, whatsapp, reservar, app, te
         <div className="hidden flex-wrap gap-2 md:flex">
           {clubs.map(c => (
             <button key={c} type="button" onClick={() => setClub(c)} aria-pressed={c === club}
+              onPointerEnter={() => pedirPlanes(c).catch(() => {})}
               className={`btn !px-3 !py-2 !text-[13px] ${c === club ? 'btn-oscuro' : 'btn-borde-oscuro'}`}>{c}</button>
           ))}
         </div>
